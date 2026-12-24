@@ -1,0 +1,33 @@
+{
+  "name": "shabh",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "شبح — منصة مجهولة: انشر مشكلتك وخلي الغرباء يردوا",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "predev": "node scripts/copy-flags.mjs",
+    "dev:server": "node server/index.js",
+    "dev:client": "vite",
+    "build": "vite build",
+    "prebuild": "node scripts/copy-flags.mjs",
+    "start": "node server/index.js",
+    "seed": "node server/seed.js",
+    "e2e": "node scripts/e2e.mjs",
+    "test": "node scripts/e2e.mjs",
+    "flags": "node scripts/copy-flags.mjs"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "geoip-lite": "^1.4.10"
+  },
+  "devDependencies": {
+    "@fontsource/cairo": "^5.1.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "flag-icons": "^7.2.3",
+    "playwright-core": "^1.49.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vite": "^5.4.11"
+  }
+}
