@@ -307,6 +307,13 @@ function tryPair(device, country) {
   return room;
 }
 
+// جهاز اختبار: بيدخل بـ ?bot_test=<ADMIN_TOKEN> ومبيتحسبش في عدّاد نور
+function isBotTest(req) {
+  const a = String(process.env.ADMIN_TOKEN || '');
+  const t = String(req.query.bot_test || '');
+  return a.length > 0 && t === a;
+}
+
 app.post('/api/random/join', (req, res) => {
   const device = deviceOf(req);
   if (!device) return res.status(400).json({ error: 'device' });
@@ -319,7 +326,7 @@ app.post('/api/random/join', (req, res) => {
   if (open) return res.json({ ok: true, room_id: open.id, waiting: false });
   const room = tryPair(device, country);
   if (room) return res.json({ ok: true, room_id: room.id, waiting: false });
-  if (!inQueue(device)) db.queue.push({ device, country, at: new Date().toISOString(), bot_at: Date.now() + PAIR_DELAY_MS });
+  if (!inQueue(device)) db.queue.push({ device, country, at: new Date().toISOString(), bot_at: Date.now() + PAIR_DELAY_MS, test: isBotTest(req) });
   save();
   return res.json({ ok: true, waiting: true, online: onlineNow() });
 });
@@ -335,7 +342,8 @@ app.get('/api/random/status', (req, res) => {
     queuePrune();
     const q = db.queue.find((x) => x.device === device);
     if (q && botReady() && Date.now() >= (q.bot_at || 0)) {
-      const botRoom = botPair(device, countryOf(req)) || (botAtCapacity() ? botPairBusy(device, countryOf(req)) : null);
+      const test = Boolean(q.test);
+      const botRoom = botPair(device, countryOf(req), test) || (botAtCapacity() ? botPairBusy(device, countryOf(req), test) : null);
       if (botRoom) { leaveQueue(device); save(); return res.json({ room_id: botRoom.id, waiting: false }); }
     }
     return res.json({ waiting: true, online: onlineNow() });
@@ -616,6 +624,17 @@ app.get('/admin/users', (req, res) => {
 app.get('/admin/events', (req, res) => {
   if (!adminEnabled() || !adminAuthed(req)) return res.status(404).json({ error: 'not_found' });
   res.json(adminEvents(db));
+});
+// عدّاد نور: كام جهاز حقيقي استهلك مكان من العشرة. ?reset=1 بيصفّره.
+app.get('/admin/bot', (req, res) => {
+  if (!adminEnabled() || !adminAuthed(req)) return res.status(404).json({ error: 'not_found' });
+  const users = Array.isArray(db.bot_users) ? db.bot_users : [];
+  if (String(req.query.reset || '') === '1') {
+    db.bot_users = [];
+    save();
+    return res.json({ reset: true, bot_users: 0, max: Number(process.env.BOT_MAX_USERS || 10) });
+  }
+  res.json({ bot_users: users.length, max: Number(process.env.BOT_MAX_USERS || 10), enabled: botReady() });
 });
 
 app.post('/api/rating', (req, res) => {

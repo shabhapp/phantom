@@ -43,8 +43,9 @@ function botUsers() {
   return db.bot_users;
 }
 
-export function botCanPair(device) {
+export function botCanPair(device, test = false) {
   if (!botEnabled()) return false;
+  if (test) return true;                       // أجهزة الاختبار مبتتحسبش في العدّاد
   const users = botUsers();
   if (users.includes(device)) return true;
   return users.length < MAX_USERS;
@@ -57,13 +58,15 @@ function activeSessions() {
 }
 
 // ينشئ غرفة عشوائية بين المستخدم ونور. بيرجع الغرفة أو null.
-export function botPair(device, country) {
+export function botPair(device, country, test = false) {
   const { randoms, randomMsgs, save, makeAlias } = ctxRef;
-  if (!botReady() || !botCanPair(device)) return null;
+  if (!botReady() || !botCanPair(device, test)) return null;
   if (activeSessions() >= MAX_SESSIONS) return null;
 
-  const users = botUsers();
-  if (!users.includes(device)) { users.push(device); save(); }
+  if (!test) {
+    const users = botUsers();
+    if (!users.includes(device)) { users.push(device); save(); }
+  }
 
   const now = new Date().toISOString();
   const room = {
@@ -78,17 +81,20 @@ export function botPair(device, country) {
   };
   room.last_seen = now;
   room.bot_identity = makeIdentity();   // هوية خاصة بالجلسة دي بس
+  room.bot_test = Boolean(test);
   randoms.set(room.id, room);
   randomMsgs.set(room.id, []);
   return room;
 }
 
 // جلسة «مشغولة»: لو وصلنا لسقف الجلسات المتزامنة، الجديد ياخد رسالة قصيرة وتتقفل.
-export function botPairBusy(device, country) {
+export function botPairBusy(device, country, test = false) {
   const { randoms, randomMsgs, save, makeAlias, dropRandom } = ctxRef;
-  if (!botReady() || !botCanPair(device)) return null;
-  const users = botUsers();
-  if (!users.includes(device)) { users.push(device); save(); }
+  if (!botReady() || !botCanPair(device, test)) return null;
+  if (!test) {
+    const users = botUsers();
+    if (!users.includes(device)) { users.push(device); save(); }
+  }
   const now = new Date().toISOString();
   const room = {
     id: 'c_' + Math.random().toString(36).slice(2, 10),
