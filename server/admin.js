@@ -50,13 +50,27 @@ export function stats(db, randoms) {
 }
 
 export function events(db) {
-  const devices = Object.values(db.devices || {}).filter((d) => !isSeed(d));
-  const recent = devices
+  const all = Object.values(db.devices || {});
+  const real = all.filter((d) => !isSeed(d));
+  const today = startOfToday();
+  const recent = all
     .slice()
     .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
-    .slice(0, 20)
-    .map((d, i) => ({ n: i + 1, first_seen: d.created_at || null, last_seen: d.last_seen || d.last_post_at || null, msgs: Array.isArray(d.msgs) ? d.msgs.length : 0 }));
-  return { count: devices.length, new_today: stats(db).users_today, recent };
+    .slice(0, 30)
+    .map((d) => ({
+      id: String(d.token || '').slice(0, 10),
+      is_seed: isSeed(d),
+      first_seen: d.created_at || null,
+      last_seen: d.last_seen || d.last_post_at || null,
+      msgs: Array.isArray(d.msgs) ? d.msgs.length : 0
+    }));
+  return {
+    count: real.length,
+    new_today: real.filter((d) => new Date(d.created_at || 0).getTime() >= today).length,
+    active_today: real.filter((d) => new Date(d.last_seen || d.last_post_at || 0).getTime() >= today).length,
+    seed_count: all.length - real.length,
+    recent
+  };
 }
 
 export function usersTable(db) {
