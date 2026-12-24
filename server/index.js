@@ -6,8 +6,9 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { db, save } from './db.js';
 import { moderate } from './moderation.js';
-import { SITE_NAME, SITE_TITLE, SITE_TAGLINE } from '../brand.js';
+import { SITE_NAME, SITE_TITLE, SITE_TAGLINE, SITE_DESC } from '../brand.js';
 import { initBot, botReady, botPair, botPairBusy, botAtCapacity, botOnUserMessage, botCancel, botRelease, PAIR_DELAY_MS } from './bot.js';
+import { adminEnabled, adminAuthed, adminPage, stats as adminStats, events as adminEvents, usersTable } from './admin.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -67,6 +68,7 @@ function deviceRecord(token) {
   if (!db.devices[token]) {
     db.devices[token] = { token, created_at: new Date().toISOString(), last_post_at: null, msgs: [], banned: false, ban_reason: null };
   }
+  db.devices[token].last_seen = new Date().toISOString();
   if (!Array.isArray(db.devices[token].msgs)) db.devices[token].msgs = [];
   return db.devices[token];
 }
@@ -88,6 +90,15 @@ const roomMessages = (id) => (randoms.has(id)
 ).sort((a, b) => a.created_at.localeCompare(b.created_at));
 
 function dropRandom(id) {
+  const r0 = randoms.get(id);
+  if (r0) {
+    if (!db.stats) db.stats = { closed: 0, dur_sum: 0, dur_count: 0 };
+    const born = new Date(r0.created_at || Date.now()).getTime();
+    db.stats.closed += 1;
+    db.stats.dur_sum += Math.max(0, Date.now() - born);
+    db.stats.dur_count += 1;
+    save();
+  }
   botCancel(id);
   botRelease(id);
   randoms.delete(id);
@@ -537,18 +548,18 @@ function siteOg() {
   const t = SITE_TITLE;
   return [
     `<title>${esc(t)}</title>`,
-    `<meta name="description" content="${esc(SITE_TAGLINE)}">`,
+    `<meta name="description" content="${esc(SITE_DESC)}">`,
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="${SITE_NAME}">`,
     `<meta property="og:title" content="${esc(t)}">`,
-    `<meta property="og:description" content="${esc(SITE_TAGLINE)}">`,
+    `<meta property="og:description" content="${esc(SITE_DESC)}">`,
     `<meta property="og:image" content="/og-default.png">`,
     `<meta property="og:image:width" content="1200">`,
     `<meta property="og:image:height" content="630">`,
     `<meta property="og:locale" content="ar_EG">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${esc(t)}">`,
-    `<meta name="twitter:description" content="${esc(SITE_TAGLINE)}">`,
+    `<meta name="twitter:description" content="${esc(SITE_DESC)}">`,
     `<meta name="twitter:image" content="/og-default.png">`
   ].join('\n    ');
 }
@@ -586,13 +597,67 @@ app.get('/c/:id', (req, res, next) => {
   res.type('html').send(html);
 });
 
+/* ---------------- إدارة + تقييم ---------------- */
+app.use('/admin', (req, res, next) => { res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
+
+app.get('/admin', (req, res) => {
+  if (!adminEnabled() || !adminAuthed(req)) return res.status(404).type('text').send('Not found');
+  res.type('html').send(adminPage());
+});
+app.get('/admin/stats', (req, res) => {
+  if (!adminEnabled() || !adminAuthed(req)) return res.status(404).json({ error: 'not_found' });
+  res.json(adminStats(db, randoms));
+});
+app.get('/admin/users', (req, res) => {
+  if (!adminEnabled() || !adminAuthed(req)) return res.status(404).json({ error: 'not_found' });
+  res.json(usersTable(db));
+});
+app.get('/admin/events', (req, res) => {
+  if (!adminEnabled() || !adminAuthed(req)) return res.status(404).json({ error: 'not_found' });
+  res.json(adminEvents(db));
+});
+
+app.post('/api/rating', (req, res) => {
+  const score = Number(req.body?.score);
+  if (!Number.isInteger(score) || score < 1 || score > 5) return res.status(400).json({ error: 'bad_score' });
+  if (!db.rating) db.rating = { sum: 0, count: 0 };
+  db.rating.sum += score;
+  db.rating.count += 1;
+  save();
+  res.json({ ok: true });
+});
+
+const BASE_OF = (req) => BASE_URL || `${req.protocol}://${req.get('host')}`;
+
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /admin/\n\nSitemap: ${BASE_OF(req)}/sitemap.xml\n`);
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  const b = BASE_OF(req);
+  const pages = ['/', '/rules', '/privacy', '/terms'];
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages
+    .map((x) => `  <url><loc>${b}${x}</loc><changefreq>weekly</changefreq></url>`)
+    .join('\n')}\n</urlset>\n`;
+  res.type('application/xml').send(body);
+});
+
+const SEO_BLOCK = `
+    <section dir="rtl" style="max-width:60ch;margin:28px auto 40px;padding:0 18px;text-align:right;font-size:13.5px;line-height:1.9;color:#8b8078">
+      <h2 style="font-size:13.5px;font-weight:400;margin:0 0 8px;color:#8b8078">عن فانتوم</h2>
+      <p style="margin:0 0 8px">فانتوم موقع محادثات عشوائية. تدخل تلاقي حد مش عارفك، تتكلم في أي حاجة، وأول ما تقفل المحادثة كل حاجة تتمسح ومبتتسجلش في أي مكان.</p>
+      <p style="margin:0">من غير تسجيل ولا اسم ولا بيانات. محادثة واحدة في كل مرة.</p>
+    </section>`;
+
 if (fs.existsSync(distDir)) {
   app.use(express.static(distDir, { index: false, maxAge: '1h' }));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api/')) return next();
     const indexFile = path.join(distDir, 'index.html');
     if (!fs.existsSync(indexFile)) return next();
-    res.type('html').send(fs.readFileSync(indexFile, 'utf8').replace('<!--OG-->', siteOg()));
+    let html = fs.readFileSync(indexFile, 'utf8').replace('<!--OG-->', siteOg());
+    if (req.path === '/') html = html.replace('</body>', SEO_BLOCK + '\n  </body>');
+    res.type('html').send(html);
   });
 }
 

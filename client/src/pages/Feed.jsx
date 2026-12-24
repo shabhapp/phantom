@@ -7,6 +7,27 @@ import { arNum } from '../format.js';
 import { toast } from '../lib/toast.js';
 import { SITE_NAME, SITE_HEADLINE, SITE_HEADLINE_ACCENT } from '@brand';
 
+function RatingBar() {
+  const [done, setDone] = React.useState(() => localStorage.getItem('shbh_rate_done') === '1');
+  if (done) return null;
+  const send = async (n) => {
+    localStorage.setItem('shbh_rate_done', '1');
+    setDone(true);
+    try { await api.rate(n); } catch { /* مش مهم */ }
+  };
+  return (
+    <div className="rate-bar">
+      <span className="rate-q">قيّم التجربة</span>
+      <span className="rate-stars">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} className="rate-star" onClick={() => send(n)} aria-label={n + ' نجوم'}>★</button>
+        ))}
+      </span>
+      <button className="rate-skip" onClick={() => { localStorage.setItem('shbh_rate_done', '1'); setDone(true); }}>تخطي</button>
+    </div>
+  );
+}
+
 export default function Feed() {
   const [scope, setScope] = useState('auto');
   const [data, setData] = useState(null);
@@ -64,6 +85,7 @@ export default function Feed() {
 
   return (
     <div className="page">
+      <RatingBar />
       <section className="hero">
         <div className="hero-top">
           {data ? (

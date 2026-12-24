@@ -484,3 +484,16 @@ html[data-theme="dark"] .flag { box-shadow: 0 0 0 1px rgba(247, 239, 227, 0.18);
   padding: 26px 0 10px; border-top: 1px solid var(--line); margin-top: 20px;
 }
 .page-footer .link { color: var(--dim); font-weight: 500; }
+
+/* ---------- تقييم ---------- */
+.rate-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 10px 0 0; padding: 10px 12px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r);
+  font-size: 13px; color: var(--muted);
+}
+.rate-q { font-weight: 600; color: var(--text); }
+.rate-stars { display: inline-flex; gap: 2px; }
+.rate-star { background: none; border: 0; padding: 0 2px; font-size: 18px; color: var(--dim); cursor: pointer; }
+.rate-star:hover { color: var(--accent); }
+.rate-skip { background: none; border: 0; color: var(--dim); font-size: 12px; cursor: pointer; margin-inline-start: auto; }

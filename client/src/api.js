@@ -38,6 +38,7 @@ export const api = {
   randomJoin: () => req('/random/join', { method: 'POST', body: {} }),
   randomStatus: () => req('/random/status'),
   randomSkip: () => req('/random/skip', { method: 'POST', body: {} }),
+  rate: (score) => req('/rating', { method: 'POST', body: { score } }),
   remove: (id) => req(`/rooms/${id}`, { method: 'DELETE' })
 };
 

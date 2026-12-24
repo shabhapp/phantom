@@ -7,7 +7,10 @@ export const SITE_HEADLINE = 'Phantoms.';
 export const SITE_HEADLINE_ACCENT = 'One chat.';
 
 // العنوان اللي بيظهر في التاب وفي كارت المشاركة.
-export const SITE_TITLE = `${SITE_HEADLINE} ${SITE_HEADLINE_ACCENT}`;
+export const SITE_TITLE = 'فانتوم — محادثة عشوائية مع حد مش عارفك';
 
 // الوصف اللي بيظهر تحت الاسم في الصفحة الأولى وفي كارت المشاركة.
 export const SITE_TAGLINE = 'اتكلم مع ناس مش عارفها. من غير اسم.';
+
+// الوصف اللي بيظهر في نتائج البحث
+export const SITE_DESC = 'فانتوم — دردشة عشوائية مجهولة من غير تسجيل ولا حساب. اتكلم مع ناس جديدة، وكل محادثة بتتمسح أول ما تقفلها.';
