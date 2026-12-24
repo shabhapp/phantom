@@ -73,7 +73,7 @@ export default function Feed() {
 
         <div className="hero-grid">
           <div className="hero-copy">
-            <h1>غرابيب.<br /><span className="hero-accent">ومحادثة واحدة.</span></h1>
+            <h1>غريبين.<br /><span className="hero-accent">ومحادثة واحدة.</span></h1>
             <p className="hero-sub">اتكلم مع ناس مش عارفها. من غير اسم.</p>
         <div className="random-block">
           {randomState === 'waiting' ? (
@@ -152,7 +152,7 @@ export default function Feed() {
       {data && rooms.length === 0 ? (
         <div className="empty">
           <p className="empty-line">مفيش محادثات لسه.</p>
-          <p className="empty-line">افتح اول واحدة وخلّي الناس تدخل.</p>
+          <p className="empty-line">افتح أول واحدة وخلّي الناس تدخل.</p>
         </div>
       ) : null}
     </div>
