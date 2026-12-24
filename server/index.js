@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { db, save } from './db.js';
 import { moderate } from './moderation.js';
-import { SITE_NAME, SITE_TAGLINE } from '../brand.js';
+import { SITE_NAME, SITE_TITLE, SITE_TAGLINE } from '../brand.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -522,7 +522,7 @@ const baseUrlOf = (req) => BASE_URL || `${req.protocol}://${req.get('host')}`;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function siteOg() {
-  const t = `${SITE_NAME} — ادخل اتكلم`;
+  const t = SITE_TITLE;
   return [
     `<title>${esc(t)}</title>`,
     `<meta name="description" content="${esc(SITE_TAGLINE)}">`,

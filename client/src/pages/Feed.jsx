@@ -5,7 +5,7 @@ import { Flag, Spinner } from '../components/ui.jsx';
 import { navigate } from '../lib/nav.js';
 import { arNum } from '../format.js';
 import { toast } from '../lib/toast.js';
-import { SITE_NAME } from '@brand';
+import { SITE_NAME, SITE_HEADLINE, SITE_HEADLINE_ACCENT } from '@brand';
 
 export default function Feed() {
   const [scope, setScope] = useState('auto');
@@ -73,7 +73,7 @@ export default function Feed() {
 
         <div className="hero-grid">
           <div className="hero-copy">
-            <h1>غريبين.<br /><span className="hero-accent">ومحادثة واحدة.</span></h1>
+            <h1>{SITE_HEADLINE}<br /><span className="hero-accent">{SITE_HEADLINE_ACCENT}</span></h1>
             <p className="hero-sub">اتكلم مع ناس مش عارفها. من غير اسم.</p>
         <div className="random-block">
           {randomState === 'waiting' ? (
