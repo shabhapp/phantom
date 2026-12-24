@@ -232,9 +232,15 @@ function looksBroken(s) {
 }
 
 // رد واحد. ٣ محاولات، وبيرجع null لو فشل أو الجملة مش سليمة.
+const GREET_Q = /(عامل\s*ايه|عاملة\s*ايه|ازيك|إزيك|اخبارك|أخبارك|شخبارك|انت\s*كويس)/;
+
 async function geminiReply(identity, history) {
   if (!GEMINI_KEY) return null;
-  const base = buildSystem(identity);
+  let base = buildSystem(identity);
+  const lastUser = [...(history || [])].reverse().find((m) => m.device !== 'bot');
+  if (lastUser && GREET_Q.test(String(lastUser.body || ''))) {
+    base += '\n\nالرسالة اللي وصلتك فيها سؤال عن حالك. رد على السؤال بس في جملة قصيرة، ومتسأليش نفس السؤال تاني ولا تعيدي صياغته، ومتضيفيش أي سؤال في الرد ده.';
+  }
   const strictAdd = '\n\nمهم: رد بجملة واحدة قصيرة كاملة، من غير أي ترقيم ولا أقواس، ومتسيبش الجملة ناقصة.';
   for (let attempt = 0; attempt < 3; attempt++) {
     if (!rateOk()) return null;
