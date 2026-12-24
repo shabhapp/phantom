@@ -73,7 +73,7 @@ export default function Feed() {
 
         <div className="hero-grid">
           <div className="hero-copy">
-            <h1>{SITE_HEADLINE}<br /><span className="hero-accent">{SITE_HEADLINE_ACCENT}</span></h1>
+            <h1 dir="ltr">{SITE_HEADLINE}<br /><span className="hero-accent">{SITE_HEADLINE_ACCENT}</span></h1>
             <p className="hero-sub">اتكلم مع ناس مش عارفها. من غير اسم.</p>
         <div className="random-block">
           {randomState === 'waiting' ? (
