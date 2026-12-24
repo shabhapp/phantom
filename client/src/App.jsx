@@ -8,11 +8,12 @@ import Mine from './pages/Mine.jsx';
 import { Privacy, Rules, Terms } from './pages/Pages.jsx';
 import { IconBack, IconHome, IconPlus, IconShare, IconUser } from './components/ui.jsx';
 import { toast } from './lib/toast.js';
+import { SITE_NAME } from '@brand';
 
 async function shareSite() {
   const url = location.origin + '/';
   try {
-    if (navigator.share) { await navigator.share({ url, title: 'شبح' }); return; }
+    if (navigator.share) { await navigator.share({ url, title: SITE_NAME }); return; }
     await navigator.clipboard.writeText(url);
     toast('اتنسخ اللينك');
   } catch { /* قفل المشاركة */ }
@@ -70,15 +71,8 @@ export default function App() {
             </button>
           ) : null}
         </div>
-        <button className="brand" onClick={() => navigate('/')} aria-label="شبح">
-          <span className="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6">
-              <path d="M12 3c4.4 0 7 3.2 7 7.4V21l-2.3-1.7L14.4 21l-2.4-1.7L9.6 21l-2.3-1.7L5 21V10.4C5 6.2 7.6 3 12 3Z" />
-              <circle cx="9.6" cy="10.4" r="1.05" fill="currentColor" stroke="none" />
-              <circle cx="14.4" cy="10.4" r="1.05" fill="currentColor" stroke="none" />
-            </svg>
-          </span>
-          <span className="brand-text">شبح</span>
+        <button className="brand" onClick={() => navigate('/')} aria-label={SITE_NAME}>
+          <span className="brand-text">{SITE_NAME}</span>
         </button>
         <div className="topbar-side topbar-end">
           <button className="top-link" onClick={shareSite} aria-label="شارك الموقع">

@@ -1,4 +1,5 @@
 import { arNum } from '../format.js';
+import { SITE_NAME } from '@brand';
 
 function loadImg(src) {
   return new Promise((resolve) => {
@@ -123,7 +124,7 @@ export async function buildPostCard(post, repliesCount, host) {
 
   ctx.fillStyle = '#33251B';
   ctx.font = '800 56px Cairo, sans-serif';
-  ctx.fillText('شبح', W - pad, fy + 22);
+  ctx.fillText(SITE_NAME, W - pad, fy + 22);
 
   ctx.fillStyle = '#6E5847';
   ctx.font = '400 28px Cairo, sans-serif';

@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { db, save } from './db.js';
 import { moderate } from './moderation.js';
+import { SITE_NAME, SITE_TAGLINE } from '../brand.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -520,15 +521,35 @@ const distDir = path.join(__dirname, '..', 'dist');
 const baseUrlOf = (req) => BASE_URL || `${req.protocol}://${req.get('host')}`;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+function siteOg() {
+  const t = `${SITE_NAME} — ادخل اتكلم`;
+  return [
+    `<title>${esc(t)}</title>`,
+    `<meta name="description" content="${esc(SITE_TAGLINE)}">`,
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="${SITE_NAME}">`,
+    `<meta property="og:title" content="${esc(t)}">`,
+    `<meta property="og:description" content="${esc(SITE_TAGLINE)}">`,
+    `<meta property="og:image" content="/og-default.png">`,
+    `<meta property="og:image:width" content="1200">`,
+    `<meta property="og:image:height" content="630">`,
+    `<meta property="og:locale" content="ar_EG">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
+    `<meta name="twitter:title" content="${esc(t)}">`,
+    `<meta name="twitter:description" content="${esc(SITE_TAGLINE)}">`,
+    `<meta name="twitter:image" content="/og-default.png">`
+  ].join('\n    ');
+}
+
 function ogTags(room) {
   const title = room.body.replace(/\s+/g, ' ').slice(0, 90);
   const msgs = roomMessages(room.id).length;
   const desc = `${flagEmoji(room.country)} ${countryName(room.country)} · ${room.alias} — محادثة ${room.mode === 'one2one' ? 'خاصة' : 'مفتوحة'} · ${msgs} رسالة — ادخل اتكلم`;
   return [
-    `<title>${esc(title)} | شبح</title>`,
+    `<title>${esc(title)} | ${SITE_NAME}</title>`,
     `<meta name="description" content="${esc(desc)}">`,
     `<meta property="og:type" content="article">`,
-    `<meta property="og:site_name" content="شبح">`,
+    `<meta property="og:site_name" content="${SITE_NAME}">`,
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(desc)}">`,
     `<meta property="og:url" content="/c/${room.id}">`,
@@ -548,7 +569,7 @@ app.get('/c/:id', (req, res, next) => {
   const indexFile = path.join(distDir, 'index.html');
   if (!fs.existsSync(indexFile)) return next();
   let html = fs.readFileSync(indexFile, 'utf8');
-  if (!room || room.hidden) return res.status(404).type('html').send(html.replace('<!--OG-->', '<title>شبح</title>'));
+  if (!room || room.hidden) return res.status(404).type('html').send(html.replace('<!--OG-->', siteOg()));
   html = html.replace('<!--OG-->', ogTags(room).replace(/content="\/(og-default|flags)/g, `content="${baseUrlOf(req)}/$1`));
   res.type('html').send(html);
 });
@@ -559,8 +580,8 @@ if (fs.existsSync(distDir)) {
     if (req.path.startsWith('/api/')) return next();
     const indexFile = path.join(distDir, 'index.html');
     if (!fs.existsSync(indexFile)) return next();
-    res.type('html').send(fs.readFileSync(indexFile, 'utf8').replace('<!--OG-->', '<title>شبح — ادخل اتكلم</title>'));
+    res.type('html').send(fs.readFileSync(indexFile, 'utf8').replace('<!--OG-->', siteOg()));
   });
 }
 
-app.listen(PORT, () => console.log(`شبح API شغال على http://127.0.0.1:${PORT}`));
+app.listen(PORT, () => console.log(`${SITE_NAME} API شغال على http://127.0.0.1:${PORT}`));

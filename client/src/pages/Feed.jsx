@@ -5,6 +5,7 @@ import { Flag, Spinner } from '../components/ui.jsx';
 import { navigate } from '../lib/nav.js';
 import { arNum } from '../format.js';
 import { toast } from '../lib/toast.js';
+import { SITE_NAME } from '@brand';
 
 export default function Feed() {
   const [scope, setScope] = useState('auto');
@@ -51,7 +52,7 @@ export default function Feed() {
   const share = async () => {
     const url = location.origin + '/';
     try {
-      if (navigator.share) { await navigator.share({ url, title: 'شبح' }); return; }
+      if (navigator.share) { await navigator.share({ url, title: SITE_NAME }); return; }
       await navigator.clipboard.writeText(url);
       toast('اتنسخ اللينك');
     } catch { /* المستخدم قفل المشاركة */ }
