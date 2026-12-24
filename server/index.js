@@ -155,7 +155,7 @@ function roomView(room, device) {
     body: room.body,
     country,
     country_name: countryName(country),
-    alias: other ? other.alias : room.alias,
+    alias: (other && other.alias) || room.alias || 1,
     mode: room.mode,
     audience: room.audience,
     created_at: room.created_at,
@@ -548,6 +548,7 @@ function siteOg() {
   const t = SITE_TITLE;
   return [
     `<title>${esc(t)}</title>`,
+    `<meta name="google-site-verification" content="5orY3x6Rtrgb7yS1AJ-4upMZcya3BgK5DHxSNTP9CLg">`,
     `<meta name="description" content="${esc(SITE_DESC)}">`,
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="${SITE_NAME}">`,
@@ -628,6 +629,10 @@ app.post('/api/rating', (req, res) => {
 });
 
 const BASE_OF = (req) => BASE_URL || `${req.protocol}://${req.get('host')}`;
+
+app.get('/googleb23c0a05c5e0bcff.html', (req, res) => {
+  res.type('text/html').send('google-site-verification: googleb23c0a05c5e0bcff.html');
+});
 
 app.get('/robots.txt', (req, res) => {
   res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /admin/\n\nSitemap: ${BASE_OF(req)}/sitemap.xml\n`);

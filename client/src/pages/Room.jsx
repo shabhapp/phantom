@@ -99,7 +99,7 @@ export default function Room({ id }) {
             <Flag cc={room.country} size={24} />
             <span className="ident-country">{room.country_name}</span>
             <span className="ident-dot">·</span>
-            <span className="ident-num">{arNum(room.alias)}</span>
+            <span className="ident-num">{arNum(room.alias || 1)}</span>
           </div>
           <span className={`pill ${room.mode === 'one2one' ? 'pill-private' : ''}`}>
             {room.mode === 'open' ? 'مفتوحة' : 'واحد لواحد'}

@@ -147,7 +147,7 @@ function rateOk() {
   return true;
 }
 
-async function callGemini(systemText, history) {
+async function callGemini(systemText, history, maxTokens = 200, temp = 0.95) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
   const body = {
     systemInstruction: { parts: [{ text: systemText }] },
@@ -155,7 +155,7 @@ async function callGemini(systemText, history) {
       role: m.device === 'bot' ? 'model' : 'user',
       parts: [{ text: m.body }]
     })),
-    generationConfig: { temperature: 0.95, topP: 0.95, maxOutputTokens: 200, thinkingConfig: { thinkingBudget: 0 } },
+    generationConfig: { temperature: temp, topP: 0.95, maxOutputTokens: maxTokens, thinkingConfig: { thinkingBudget: 0 } },
     safetySettings: [
       { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_ONLY_HIGH' },
       { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
@@ -178,41 +178,77 @@ async function callGemini(systemText, history) {
   return { text: text || null };
 }
 
-// تنضيف الشكل: من غير نقط ولا فواصل ولا تشكيل — زي كتابة الشات
+// كلمات لو الجملة خلصت بيها تبقى ناقصة
+const DANGLE = new Set(['و','او','أو','عشان','علشان','لكن','لاكن','اللي','الي','ان','أن','في','فى','من','على','عن','ممكن','طب','ولا','بل','حتى','لان','لأن','كمان','زي','مع','بس','بعد','قبل','لو','لما','دلوقتي','هو','هي']);
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// تنضيف الشكل: من غير أي ترقيم ولا أقواس ولا تشكيل — زي كتابة الشات
 function humanize(t) {
-  return String(t)
+  let s = String(t);
+  const hadQ = /[?؟]/.test(s);
+  s = s
     .replace(/[\u064B-\u0652\u0670]/g, '')
-    .replace(/[،؛:!\u061B\u061F]?\s*[،؛:]/g, ' ')
-    .replace(/[.!]+/g, ' ')
+    .replace(/[«»"'“”‘’()\[\]{}]/g, ' ')
+    .replace(/[،,؛;:!\u061B]+/g, ' ')
+    .replace(/[?؟]+/g, ' ')
+    .replace(/[.·•…]+/g, ' ')
+    .replace(/\s+-+\s+/g, ' ')
     .replace(/[ \t]+/g, ' ')
-    .replace(/\s+\n/g, '\n')
+    .replace(/\s*\n\s*/g, ' ')
     .trim();
+  if (hadQ && s.length > 6) s = s + '؟';
+  return s;
 }
 
-// قص الرد الطويل عند آخر جملة كاملة قبل ١٥٠ حرف
-function trimReply(t) {
-  const s = String(t).replace(/^\s*(نور|Nour)\s*[:：]\s*/i, '').trim();
-  if (s.length <= 150) return humanize(s);
-  const cut = s.slice(0, 150);
-  const i = Math.max(cut.lastIndexOf('؟'), cut.lastIndexOf('!'), cut.lastIndexOf('.'), cut.lastIndexOf('\n'));
-  return humanize(i > 40 ? cut.slice(0, i + 1) : cut);
+// قص الرد الطويل عند آخر جملة كاملة بس — ولو مفيش جملة كاملة نرجّع null (نجدد التوليد)
+function shape(t) {
+  let s = String(t).replace(/^\s*(نور|Nour)\s*[:：]\s*/i, '').replace(/\s+/g, ' ').trim();
+  if (s.length > 150) {
+    const cut = s.slice(0, 150);
+    const i = Math.max(cut.lastIndexOf('؟'), cut.lastIndexOf('?'), cut.lastIndexOf('،'), cut.lastIndexOf(','), cut.lastIndexOf('.'), cut.lastIndexOf('\n'));
+    if (i >= 50) s = cut.slice(0, i);
+    else {
+      const sp = cut.lastIndexOf(' ');
+      if (sp < 60) return null;
+      s = cut.slice(0, sp);
+    }
+  }
+  return humanize(s);
 }
 
-// رد واحد. بيعيد المحاولة مرة لو فشل أو طلع طويل أوي، وبيرجع null لو فشل.
+// فلتر الجمل المكسورة
+function looksBroken(s) {
+  if (!s) return true;
+  const clean = s.replace(/؟/g, '').trim();
+  const words = clean.split(' ').filter(Boolean);
+  if (words.length < 2 || clean.length < 8) return true;
+  const last = words[words.length - 1].replace(/[^\u0621-\u064A]/g, '');
+  if (DANGLE.has(last)) return true;
+  for (let i = 1; i < words.length; i++) {
+    if (words[i] === words[i - 1] && words[i].length > 3) return true;
+  }
+  return false;
+}
+
+// رد واحد. ٣ محاولات، وبيرجع null لو فشل أو الجملة مش سليمة.
 async function geminiReply(identity, history) {
   if (!GEMINI_KEY) return null;
-  const systemText = buildSystem(identity);
-  let best = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (!rateOk()) return best;
+  const base = buildSystem(identity);
+  const strictAdd = '\n\nمهم: رد بجملة واحدة قصيرة كاملة، من غير أي ترقيم ولا أقواس، ومتسيبش الجملة ناقصة.';
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (!rateOk()) return null;
+    const strict = attempt > 0;
     let out;
-    try { out = await callGemini(systemText, history); } catch { out = { retry: true }; }
-    if (out.retry) { await new Promise((r) => setTimeout(r, 800)); continue; }
-    if (!out.text) { await new Promise((r) => setTimeout(r, 400)); continue; }
-    best = out.text;
-    if (out.text.length <= 150) return trimReply(out.text);
+    try {
+      out = await callGemini(strict ? base + strictAdd : base, history, strict ? 60 : 200, strict ? 0.85 : 0.95);
+    } catch { out = { retry: true }; }
+    if (out.retry || !out.text) { await sleep(600 + attempt * 600); continue; }
+    const s = shape(out.text);
+    if (!looksBroken(s)) return s;
+    await sleep(300);
   }
-  return best ? trimReply(best) : null;
+  return null;
 }
 
 // المستخدم بعت رسالة في غرفة فيها نور: نجهّز رد بعد تأخير طبيعي.
@@ -244,8 +280,14 @@ export function botOnUserMessage(room) {
     try { reply = await geminiReply(room.bot_identity, msgs); } catch { reply = null; }
     pending.delete(room.id);
     if (!ctxRef.randoms.has(room.id)) return;
-    const text = (reply || FALLBACKS[Math.floor(Math.random() * FALLBACKS.length)]).slice(0, 600);
-    pushBotMessage(room, text);
+    let text = reply;
+    if (!text && !room._fb) {
+      // رسالة التعطّل آخر حل ومرة واحدة في المحادثة بس
+      room._fb = true;
+      text = FALLBACKS[Math.floor(Math.random() * FALLBACKS.length)];
+    }
+    if (!text) return;
+    pushBotMessage(room, String(text).slice(0, 600));
   }, delay);
   pending.set(room.id, t);
 }

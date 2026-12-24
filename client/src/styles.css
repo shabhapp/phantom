@@ -254,7 +254,7 @@ textarea, input { font-family: inherit; }
 .tool-private { color: #8C3B62; }
 
 .page-room { display: flex; flex-direction: column; min-height: calc(100vh - 52px); }
-.room-scroll { flex: 1; padding: 10px 14px 165px; display: flex; flex-direction: column; justify-content: flex-end; gap: 5px; }
+.room-scroll { flex: 1; padding: 10px 14px 215px; display: flex; flex-direction: column; justify-content: flex-end; gap: 5px; }
 .bubble {
   max-width: 78%; padding: 5px 9px 4px;
   border-radius: var(--r); border: 1px solid var(--line);
@@ -471,7 +471,7 @@ html[data-theme="dark"] .flag { box-shadow: 0 0 0 1px rgba(247, 239, 227, 0.18);
 .random-btn { width: 100%; }
 .random-note { margin: 2px 0 8px; color: var(--muted); font-size: 13.5px; text-align: center; }
 .random-again {
-  position: fixed; bottom: calc(var(--tabbar-h) + 76px + env(safe-area-inset-bottom));
+  position: fixed; bottom: calc(var(--tabbar-h) + 84px + env(safe-area-inset-bottom));
   left: 0; right: 0; z-index: 23; max-width: 640px; margin: 0 auto;
   padding: 0 14px;
 }
