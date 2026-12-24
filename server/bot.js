@@ -178,13 +178,24 @@ async function callGemini(systemText, history) {
   return { text: text || null };
 }
 
+// تنضيف الشكل: من غير نقط ولا فواصل ولا تشكيل — زي كتابة الشات
+function humanize(t) {
+  return String(t)
+    .replace(/[\u064B-\u0652\u0670]/g, '')
+    .replace(/[،؛:!\u061B\u061F]?\s*[،؛:]/g, ' ')
+    .replace(/[.!]+/g, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\s+\n/g, '\n')
+    .trim();
+}
+
 // قص الرد الطويل عند آخر جملة كاملة قبل ١٥٠ حرف
 function trimReply(t) {
   const s = String(t).replace(/^\s*(نور|Nour)\s*[:：]\s*/i, '').trim();
-  if (s.length <= 150) return s;
+  if (s.length <= 150) return humanize(s);
   const cut = s.slice(0, 150);
   const i = Math.max(cut.lastIndexOf('؟'), cut.lastIndexOf('!'), cut.lastIndexOf('.'), cut.lastIndexOf('\n'));
-  return (i > 40 ? cut.slice(0, i + 1) : cut).trim();
+  return humanize(i > 40 ? cut.slice(0, i + 1) : cut);
 }
 
 // رد واحد. بيعيد المحاولة مرة لو فشل أو طلع طويل أوي، وبيرجع null لو فشل.
