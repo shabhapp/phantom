@@ -168,7 +168,7 @@ export default function Room({ id }) {
             dir="auto"
             value={text}
             maxLength={700}
-            placeholder="اكتب في المحادثة…"
+            placeholder="Hello, phantom…"
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') send(); }}
           />
