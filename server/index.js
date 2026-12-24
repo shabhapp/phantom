@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { db, save } from './db.js';
 import { moderate } from './moderation.js';
 import { SITE_NAME, SITE_TITLE, SITE_TAGLINE } from '../brand.js';
+import { initBot, botReady, botPair, botOnUserMessage, botCancel, PAIR_DELAY_MS } from './bot.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -87,6 +88,7 @@ const roomMessages = (id) => (randoms.has(id)
 ).sort((a, b) => a.created_at.localeCompare(b.created_at));
 
 function dropRandom(id) {
+  botCancel(id);
   randoms.delete(id);
   randomMsgs.delete(id);
 }
@@ -268,6 +270,8 @@ function randomRoomOf(device) {
 }
 function makeAlias() { return 1 + Math.floor(Math.random() * 99); }
 
+initBot({ randoms, randomMsgs, db, save, makeAlias, dropRandom });
+
 function tryPair(device, country) {
   queuePrune();
   if (isRandomBlocked(device)) return null;
@@ -303,7 +307,7 @@ app.post('/api/random/join', (req, res) => {
   if (open) return res.json({ ok: true, room_id: open.id, waiting: false });
   const room = tryPair(device, country);
   if (room) return res.json({ ok: true, room_id: room.id, waiting: false });
-  if (!inQueue(device)) db.queue.push({ device, country, at: new Date().toISOString() });
+  if (!inQueue(device)) db.queue.push({ device, country, at: new Date().toISOString(), bot_at: Date.now() + PAIR_DELAY_MS });
   save();
   return res.json({ ok: true, waiting: true, online: onlineNow() });
 });
@@ -316,6 +320,12 @@ app.get('/api/random/status', (req, res) => {
   if (inQueue(device)) {
     const room = tryPair(device, countryOf(req));
     if (room) return res.json({ room_id: room.id, waiting: false });
+    queuePrune();
+    const q = db.queue.find((x) => x.device === device);
+    if (q && botReady() && Date.now() >= (q.bot_at || 0)) {
+      const botRoom = botPair(device, countryOf(req));
+      if (botRoom) { leaveQueue(device); save(); return res.json({ room_id: botRoom.id, waiting: false }); }
+    }
     return res.json({ waiting: true, online: onlineNow() });
   }
   return res.json({ waiting: false, room_id: null });
@@ -329,7 +339,7 @@ app.post('/api/random/skip', (req, res) => {
   leaveQueue(device);
   const next = tryPair(device, countryOf(req));
   if (next) return res.json({ ok: true, room_id: next.id, waiting: false });
-  db.queue.push({ device, country: countryOf(req), at: new Date().toISOString() });
+  db.queue.push({ device, country: countryOf(req), at: new Date().toISOString(), bot_at: Date.now() + PAIR_DELAY_MS });
   save();
   return res.json({ ok: true, waiting: true, online: onlineNow() });
 });
@@ -449,6 +459,7 @@ app.post('/api/rooms/:id/messages', (req, res) => {
     if (!randomMsgs.has(room.id)) randomMsgs.set(room.id, []);
     randomMsgs.get(room.id).push(msg);
     room.last_seen = new Date().toISOString();
+    botOnUserMessage(room);
   } else {
     db.messages.push(msg);
     save();
