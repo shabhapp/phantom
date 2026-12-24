@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { db, save } from './db.js';
 import { moderate } from './moderation.js';
 import { SITE_NAME, SITE_TITLE, SITE_TAGLINE } from '../brand.js';
-import { initBot, botReady, botPair, botOnUserMessage, botCancel, botRelease, PAIR_DELAY_MS } from './bot.js';
+import { initBot, botReady, botPair, botPairBusy, botAtCapacity, botOnUserMessage, botCancel, botRelease, PAIR_DELAY_MS } from './bot.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -324,7 +324,7 @@ app.get('/api/random/status', (req, res) => {
     queuePrune();
     const q = db.queue.find((x) => x.device === device);
     if (q && botReady() && Date.now() >= (q.bot_at || 0)) {
-      const botRoom = botPair(device, countryOf(req));
+      const botRoom = botPair(device, countryOf(req)) || (botAtCapacity() ? botPairBusy(device, countryOf(req)) : null);
       if (botRoom) { leaveQueue(device); save(); return res.json({ room_id: botRoom.id, waiting: false }); }
     }
     return res.json({ waiting: true, online: onlineNow() });
