@@ -667,7 +667,7 @@ app.get('/sitemap.xml', (req, res) => {
 });
 
 const SEO_BLOCK = `
-    <section dir="rtl" style="max-width:60ch;margin:28px auto 40px;padding:0 18px;text-align:right;font-size:13.5px;line-height:1.9;color:#8b8078">
+    <section dir="rtl" class="seo-block" style="max-width:60ch;margin:28px auto 40px;text-align:right;font-size:13.5px;line-height:1.9;color:#8b8078">
       <h2 style="font-size:13.5px;font-weight:400;margin:0 0 8px;color:#8b8078">عن فانتوم</h2>
       <p style="margin:0 0 8px">فانتوم موقع محادثات عشوائية. تدخل تلاقي حد مش عارفك، تتكلم في أي حاجة، وأول ما تقفل المحادثة كل حاجة تتمسح ومبتتسجلش في أي مكان.</p>
       <p style="margin:0">من غير تسجيل ولا اسم ولا بيانات. محادثة واحدة في كل مرة.</p>

@@ -411,6 +411,12 @@ textarea, input { font-family: inherit; }
   color: var(--muted); font-size: 13px; font-weight: 600;
 }
 
+/* بلوك «عن فانتوم» اللي السيرفر بيحطه بعد #root: على الموبايل لازم يسيب مساحة للتاب بار الثابت */
+.seo-block { padding: 0 18px; }
+@media (max-width: 767px) {
+  .seo-block { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+}
+
 /* ---------- ديسكتوب: عمودين زي المرجع ---------- */
 @media (min-width: 768px) {
   .tabbar { display: none; }
