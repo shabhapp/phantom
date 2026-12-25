@@ -151,10 +151,6 @@ export default function Feed() {
       </div>
 
 
-      {data && data.empty_local ? (
-        <p className="empty-local">مفيش محادثات من بلدك لسه. دي محادثات من العالم كله — افتح انت أول واحدة.</p>
-      ) : null}
-
       {err ? <div className="notice notice-error">{err}</div> : null}
       {!data && !err ? <Spinner /> : null}
 

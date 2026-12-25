@@ -20,7 +20,9 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-html, body, #root { height: 100%; }
+html, body { height: 100%; }
+/* #root لازم يطول مع المحتوى، مش يتقفل على ارتفاع الشاشة، وإلا بلوك «عن فانتوم» (اللي السيرفر بيحطه بعد #root) بينزل فوق القايمة */
+#root { min-height: 100%; }
 
 body {
   margin: 0;
